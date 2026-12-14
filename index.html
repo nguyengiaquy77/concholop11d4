@@ -1,0 +1,2698 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Truy Tìm 6 Món Đồ - Lớp 11D4</title>
+    <!-- Three.js r128 CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            overflow: hidden;
+            background: #7fb5e8;
+            color: #1e293b;
+        }
+
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Glassmorphism Utility */
+        .glass {
+            background: rgba(255, 255, 255, 0.80);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            box-shadow: 0 8px 32px rgba(15, 23, 42, 0.14);
+        }
+
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.76);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+            color: #f8fafc;
+        }
+
+        /* HUD Container */
+        #hud {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            display: none;
+        }
+
+        /* Top-Left Checklist */
+        #checklist-panel {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            width: 245px;
+            border-radius: 16px;
+            padding: 14px 16px;
+            pointer-events: auto;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.2px;
+        }
+
+        .counter-badge {
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+
+        #item-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .item-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            transition: all 0.25s ease;
+        }
+
+        .item-row.found {
+            color: #16a34a;
+            text-decoration: line-through;
+            opacity: 0.85;
+        }
+
+        .item-check {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid #94a3b8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            flex-shrink: 0;
+            transition: all 0.25s ease;
+        }
+
+        .item-row.found .item-check {
+            background: #22c55e;
+            border-color: #22c55e;
+            color: white;
+        }
+
+        /* Top-Right Controls */
+        #top-right-panel {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        #timer-box {
+            border-radius: 14px;
+            padding: 10px 16px;
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hud-btn {
+            border: none;
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+
+        .hud-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .hud-btn:active {
+            transform: translateY(0);
+        }
+
+        #hint-btn {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+            box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+        }
+
+        #random-student-btn {
+            background: linear-gradient(135deg, #7c3aed, #4f46e5);
+            color: white;
+            box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+        }
+
+        #sound-btn, #reset-view-btn {
+            color: #0f172a;
+        }
+
+        /* Banner hiển thị bạn vừa được chọn ngẫu nhiên ở bàn giữa */
+        #selected-student-banner {
+            position: absolute;
+            top: 72px;
+            right: 16px;
+            padding: 10px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+            animation: popIn 0.22s ease-out;
+        }
+
+        #selected-student-banner .student-highlight {
+            color: #6d28d9;
+            font-weight: 800;
+        }
+
+        /* Crosshair & Interaction Prompt */
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.92);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
+            transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+
+        #crosshair.active {
+            transform: translate(-50%, -50%) scale(1.6);
+            border-color: #facc15;
+            background: rgba(250, 204, 21, 0.35);
+        }
+
+        #student-name-tag {
+            position: absolute;
+            top: calc(50% - 46px);
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #fde68a;
+            font-size: 13px;
+            font-weight: 800;
+            border: 1px solid rgba(250, 204, 21, 0.5);
+            display: none;
+            white-space: nowrap;
+        }
+
+        #interact-prompt {
+            position: absolute;
+            top: calc(50% + 26px);
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            display: none;
+            white-space: nowrap;
+        }
+
+        /* On-screen Move Pad */
+        #move-pad {
+            position: absolute;
+            left: 16px;
+            bottom: 16px;
+            display: grid;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(2, 46px);
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .pad-btn {
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.65);
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: transform 0.1s ease, background 0.1s ease;
+        }
+
+        .pad-btn.pressed,
+        .pad-btn:active {
+            background: rgba(37, 99, 235, 0.9);
+            transform: scale(0.94);
+        }
+
+        /* Bottom Controls Bar */
+        #controls-help {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 12px;
+            color: #1e293b;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        /* Dog Floating Speech Bubble */
+        #dog-bubble {
+            position: fixed;
+            transform: translate(-50%, -100%);
+            background: rgba(255, 255, 255, 0.94);
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
+            display: none;
+            pointer-events: none;
+            z-index: 12;
+        }
+
+        /* Cutscene Overlay */
+        #cutscene-ui {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: none;
+            pointer-events: none;
+        }
+
+        .letterbox {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 62px;
+            background: #020617;
+        }
+
+        .letterbox.top { top: 0; }
+        .letterbox.bottom { bottom: 0; }
+
+        #skip-cutscene-btn {
+            position: absolute;
+            top: 14px;
+            right: 20px;
+            z-index: 22;
+            pointer-events: auto;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        #cutscene-caption {
+            position: absolute;
+            bottom: 78px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 22px;
+            border-radius: 16px;
+            font-size: 15px;
+            font-weight: 700;
+            text-align: center;
+            max-width: min(90vw, 680px);
+        }
+
+        /* Toast Notification */
+        #toast-msg {
+            position: fixed;
+            top: 76px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-12px);
+            padding: 10px 18px;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 40;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            text-align: center;
+            max-width: min(92vw, 640px);
+        }
+
+        #toast-msg.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Modal Overlays */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.52);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 30;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 540px;
+            border-radius: 24px;
+            padding: 28px 26px;
+            text-align: center;
+            animation: popIn 0.25s ease-out;
+        }
+
+        .badge-class {
+            display: inline-block;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 5px 12px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+            margin-bottom: 12px;
+        }
+
+        .modal-title {
+            font-size: 26px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 10px;
+            line-height: 1.25;
+        }
+
+        .modal-desc {
+            font-size: 14px;
+            color: #334155;
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .control-item {
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-size: 12px;
+            color: #475569;
+            line-height: 1.45;
+        }
+
+        .control-item b {
+            display: block;
+            color: #0f172a;
+            font-size: 13px;
+            margin-bottom: 2px;
+        }
+
+        .primary-btn {
+            border: none;
+            border-radius: 16px;
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .primary-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(37, 99, 235, 0.42);
+        }
+
+        .victory-time {
+            font-size: 38px;
+            font-weight: 800;
+            color: #2563eb;
+            margin: 6px 0 18px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Quiz Modal */
+        .quiz-card {
+            max-width: 640px;
+            text-align: left;
+        }
+
+        .quiz-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .quiz-item-tag {
+            background: rgba(37, 99, 235, 0.12);
+            color: #1d4ed8;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+
+        .quiz-student-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(124, 58, 237, 0.1);
+            border: 1px solid rgba(124, 58, 237, 0.25);
+            border-radius: 12px;
+            padding: 9px 14px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #4c1d95;
+            flex-wrap: wrap;
+        }
+
+        .quiz-reroll-btn {
+            border: none;
+            border-radius: 999px;
+            padding: 5px 12px;
+            background: linear-gradient(135deg, #7c3aed, #4f46e5);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .quiz-reroll-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .quiz-question-text {
+            font-size: 17px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .quiz-option-btn {
+            width: 100%;
+            text-align: left;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 13px 16px;
+            border-radius: 14px;
+            border: 2px solid rgba(15, 23, 42, 0.12);
+            background: rgba(255, 255, 255, 0.88);
+            color: #1e293b;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.45;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .quiz-option-btn:hover:not(:disabled) {
+            border-color: #2563eb;
+            background: #eff6ff;
+            transform: translateY(-1px);
+        }
+
+        .quiz-option-letter {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: #e2e8f0;
+            color: #0f172a;
+            font-weight: 800;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .quiz-option-btn.correct {
+            border-color: #16a34a;
+            background: #dcfce7;
+            color: #14532d;
+        }
+
+        .quiz-option-btn.correct .quiz-option-letter {
+            background: #16a34a;
+            color: #ffffff;
+        }
+
+        .quiz-option-btn.wrong {
+            border-color: #dc2626;
+            background: #fee2e2;
+            color: #7f1d1d;
+            animation: shake 0.35s ease;
+        }
+
+        .quiz-option-btn.wrong .quiz-option-letter {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        .quiz-feedback {
+            min-height: 24px;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .quiz-feedback.success { color: #15803d; }
+        .quiz-feedback.error { color: #b91c1c; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            50% { transform: translateX(6px); }
+            75% { transform: translateX(-4px); }
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Responsive adjustments for smaller screens */
+        @media (max-width: 640px) {
+            #checklist-panel {
+                width: 195px;
+                padding: 10px 12px;
+            }
+            .item-row { font-size: 12px; }
+            #controls-help { display: none; }
+            .modal-title { font-size: 22px; }
+            #top-right-panel { gap: 6px; }
+            .hud-btn { padding: 8px 10px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container"></div>
+
+    <!-- Dog Floating Speech Bubble -->
+    <div id="dog-bubble">Gâu gâu! 🐾</div>
+
+    <!-- Cutscene Overlay -->
+    <div id="cutscene-ui">
+        <div class="letterbox top"></div>
+        <button id="skip-cutscene-btn">Bỏ qua ⏭</button>
+        <div id="cutscene-caption" class="glass-dark">Ôi không! Một chú chó tinh nghịch vừa chạy vào lớp 11D4!</div>
+        <div class="letterbox bottom"></div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud">
+        <!-- Top-Left Checklist -->
+        <div id="checklist-panel" class="glass">
+            <div class="panel-header">
+                <span class="panel-title">🎒 Đồ bị tha mất</span>
+                <span id="found-counter" class="counter-badge">0/6</span>
+            </div>
+            <ul id="item-list"></ul>
+        </div>
+
+        <!-- Top-Right Timer & Buttons -->
+        <div id="top-right-panel">
+            <div id="timer-box" class="glass">⏱ <span id="timer-text">00:00</span></div>
+            <button id="random-student-btn" class="hud-btn" title="Nhấn phím Alt để chọn ngẫu nhiên 1 bạn lên bàn chính giữa">🎲 Chọn bạn (Alt)</button>
+            <button id="hint-btn" class="hud-btn" title="Nhấn phím H để xem gợi ý">💡 Gợi ý (H)</button>
+            <button id="reset-view-btn" class="hud-btn glass" title="Nhấn phím R để cân bằng lại góc nhìn">🎯 Cân bằng (R)</button>
+            <button id="sound-btn" class="hud-btn glass" title="Bật/Tắt âm thanh">🔊</button>
+        </div>
+
+        <!-- Banner hiển thị bạn đang ngồi ở bàn chính giữa -->
+        <div id="selected-student-banner" class="glass">
+            <span>🎯 Bàn giữa:</span>
+            <span id="selected-student-name" class="student-highlight"></span>
+        </div>
+
+        <!-- Center Crosshair & Prompt -->
+        <div id="crosshair"></div>
+        <div id="student-name-tag"></div>
+        <div id="interact-prompt" class="glass-dark">Nhấn [E] hoặc [Click] để nhặt</div>
+
+        <!-- On-Screen Move Pad -->
+        <div id="move-pad" aria-label="Nút di chuyển">
+            <div class="pad-empty"></div>
+            <button class="pad-btn" data-key="KeyW" title="Đi thẳng (W)">▲</button>
+            <div class="pad-empty"></div>
+            <button class="pad-btn" data-key="KeyA" title="Sang trái (A)">◀</button>
+            <button class="pad-btn" data-key="KeyS" title="Đi lùi (S)">▼</button>
+            <button class="pad-btn" data-key="KeyD" title="Sang phải (D)">▶</button>
+        </div>
+
+        <!-- Bottom Controls Bar -->
+        <div id="controls-help" class="glass">
+            <b>WASD / Mũi tên</b>: Di chuyển &nbsp;•&nbsp; <b>Shift</b>: Chạy nhanh &nbsp;•&nbsp; <b>Chuột</b>: Nhìn xung quanh &nbsp;•&nbsp; <b>E / Click</b>: Nhặt đồ / Hỏi bài &nbsp;•&nbsp; <b>Alt</b>: Chọn bạn ngẫu nhiên &nbsp;•&nbsp; <b>H</b>: Gợi ý &nbsp;•&nbsp; <b>R</b>: Cân bằng
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-msg" class="glass-dark"></div>
+
+    <!-- Start Screen Modal -->
+    <div id="start-modal" class="modal-overlay">
+        <div class="modal-card glass">
+            <div class="badge-class">LỚP 11D4 • TRÒ CHƠI 3D</div>
+            <h1 class="modal-title">Truy Tìm 6 Món Đồ Bị Chú Chó Tha Mất 🐕</h1>
+            <p class="modal-desc">
+                Một chú chó siêu quậy vừa lẻn vào lớp <b>11D4</b>, gom 6 món đồ quan trọng rồi tha đi giấu khắp lớp học, hành lang và sân trường! Hãy tìm đủ 6 món đồ và trả lời đúng các câu hỏi ôn bài để thu thập chúng nhé.
+            </p>
+            <div class="control-grid">
+                <div class="control-item"><b>Di chuyển</b>Phím WASD, Mũi tên hoặc nút góc trái (Shift chạy nhanh)</div>
+                <div class="control-item"><b>Xoay góc nhìn</b>Click vào màn hình để khóa chuột hoặc kéo chuột</div>
+                <div class="control-item"><b>Nhặt đồ &amp; Trả lời</b>Nhìn gần món đồ rồi nhấn E hoặc Click</div>
+                <div class="control-item"><b>Gợi ý vị trí</b>Nhấn phím H hoặc bấm nút Gợi ý</div>
+            </div>
+            <button id="start-btn" class="primary-btn">Bắt đầu chơi ▶</button>
+        </div>
+    </div>
+
+    <!-- Victory Screen Modal -->
+    <div id="victory-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card glass">
+            <div class="badge-class">HOÀN THÀNH XUẤT SẮC 🎉</div>
+            <h1 class="modal-title">Bạn Đã Tìm Đủ 6 Món Đồ!</h1>
+            <p class="modal-desc">
+                Lớp 11D4 đã lấy lại đầy đủ đồ dùng và ôn bài xuất sắc rồi! Chú chó ngoài sân trường cũng đang vẫy đuôi khen ngợi bạn đấy.
+            </p>
+            <div style="font-size: 13px; font-weight: 700; color: #64748b;">THỜI GIAN HOÀN THÀNH</div>
+            <div id="victory-time-text" class="victory-time">00:00</div>
+            <button id="replay-btn" class="primary-btn">Chơi lại 🔄</button>
+        </div>
+    </div>
+
+    <!-- Quiz Modal (Hiện lên mỗi khi nhặt 1 món đồ hoặc hỏi bạn ở bàn giữa) -->
+    <div id="quiz-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card quiz-card glass">
+            <div class="quiz-header">
+                <span id="quiz-progress-badge" class="badge-class" style="margin-bottom: 0;">CÂU HỎI 1/6</span>
+                <span id="quiz-item-name" class="quiz-item-tag">🎒 Sổ đầu bài</span>
+            </div>
+            <div class="quiz-student-bar">
+                <span id="quiz-student-name">🎯 Người trả lời: Nhấn Alt để chọn ngẫu nhiên</span>
+                <button id="quiz-reroll-btn" class="quiz-reroll-btn" type="button">🎲 Chọn bạn (Alt)</button>
+            </div>
+            <div id="quiz-question" class="quiz-question-text"></div>
+            <div id="quiz-options" class="quiz-options"></div>
+            <div id="quiz-feedback" class="quiz-feedback"></div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. WEB AUDIO API SOUND SYNTHESIZER (Không cần file âm thanh ngoài)
+        // =========================================================================
+        class SoundManager {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            // Tiếng sủa của chú chó ("Gâu!")
+            playBark(pitchOffset = 0) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(280 + pitchOffset, now);
+                osc.frequency.exponentialRampToValueAtTime(520 + pitchOffset, now + 0.05);
+                osc.frequency.exponentialRampToValueAtTime(160 + pitchOffset, now + 0.16);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            }
+
+            // Tiếng nhặt đồ vui tai
+            playPickup() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+
+                    gain.gain.setValueAtTime(0.001, now + i * 0.06);
+                    gain.gain.linearRampToValueAtTime(0.16, now + i * 0.06 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.06);
+                    osc.stop(now + i * 0.06 + 0.2);
+                });
+            }
+
+            // Tiếng báo chọn đáp án sai
+            playWrong() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(140, now + 0.22);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+
+            // Tiếng chọn ngẫu nhiên 1 bạn trong lớp
+            playStudentPicked() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [440, 554.37, 659.25, 880];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.055);
+
+                    gain.gain.setValueAtTime(0.001, now + i * 0.055);
+                    gain.gain.linearRampToValueAtTime(0.15, now + i * 0.055 + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.16);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.055);
+                    osc.stop(now + i * 0.055 + 0.18);
+                });
+            }
+
+            // Nhạc chiến thắng khi tìm đủ 6 món đồ
+            playVictory() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const melody = [
+                    { f: 523.25, t: 0.0, d: 0.15 },
+                    { f: 659.25, t: 0.15, d: 0.15 },
+                    { f: 783.99, t: 0.30, d: 0.15 },
+                    { f: 1046.5, t: 0.45, d: 0.45 },
+                    { f: 783.99, t: 0.65, d: 0.15 },
+                    { f: 1046.5, t: 0.80, d: 0.55 }
+                ];
+
+                melody.forEach(n => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+
+                    gain.gain.setValueAtTime(0.001, now + n.t);
+                    gain.gain.linearRampToValueAtTime(0.2, now + n.t + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d + 0.05);
+                });
+            }
+        }
+
+        const sound = new SoundManager();
+
+        // =========================================================================
+        // 2. GAME STATE & CONFIGURATION
+        // =========================================================================
+        const GAME_STATE = {
+            MENU: 'menu',
+            CUTSCENE: 'cutscene',
+            PLAYING: 'playing',
+            QUIZ: 'quiz',
+            VICTORY: 'victory'
+        };
+
+        // Bộ 6 câu hỏi ôn bài cũ (hiện lần lượt mỗi khi nhặt được 1 món đồ)
+        const QUIZ_QUESTIONS = [
+            {
+                question: 'Câu 1. Năm 248, Triệu Thị Trinh đã lãnh đạo nhân dân khởi nghĩa chống lại ách đô hộ của',
+                options: [
+                    'nhà Ngô.',
+                    'nhà Hán.',
+                    'nhà Tùy.',
+                    'nhà Đường.'
+                ],
+                correctIndex: 0
+            },
+            {
+                question: 'Câu 2. Sau khi cuộc khởi nghĩa chống nhà Lương giành thắng lợi vào năm 544, Lý Bí đã thành lập nhà nước nào?',
+                options: [
+                    'Âu Lạc',
+                    'Đại Cồ Việt',
+                    'Vạn Xuân',
+                    'Đại Việt'
+                ],
+                correctIndex: 2
+            },
+            {
+                question: 'Câu 3. Cuối thế kỉ VIII, cuộc khởi nghĩa do Phùng Hưng lãnh đạo chống nhà Đường bùng nổ tại địa danh nào sau đây?',
+                options: [
+                    'Hát Môn',
+                    'Mê Linh',
+                    'Luy Lâu',
+                    'Đường Lâm'
+                ],
+                correctIndex: 3
+            },
+            {
+                question: 'Câu 4. Điểm khác biệt nổi bật của cuộc khởi nghĩa Lý Bí (542 – 602) so với các cuộc khởi nghĩa Hai Bà Trưng, Bà Triệu và Phùng Hưng là gì?',
+                options: [
+                    'Là cuộc khởi nghĩa duy nhất giành được thắng lợi bước đầu và đánh đuổi thái thú phương Bắc.',
+                    'Thành lập được một nhà nước độc lập và phải đối phó với hai triều đại phong kiến phương Bắc.',
+                    'Là cuộc khởi nghĩa đầu tiên nổ ra nhằm lật đổ ách đô hộ của phong kiến phương Bắc.',
+                    'Là cuộc khởi nghĩa duy nhất đánh chiếm được phủ thành Tống Bình và quản lí đất nước trong một thời gian.'
+                ],
+                correctIndex: 1
+            },
+            {
+                question: 'Câu 5. Sự kiện nào sau đây đã kết thúc hoàn toàn hơn 1 000 năm đô hộ của phong kiến phương Bắc, mở ra thời kì độc lập, tự chủ lâu dài của dân tộc Việt Nam?',
+                options: [
+                    'Khởi nghĩa Hai Bà Trưng (năm 40) và Trưng Trắc lên làm vua.',
+                    'Khởi nghĩa Lý Bí (năm 542) và kháng chiến chống quân Lương của Triệu Quang Phục.',
+                    'Cuộc nổi dậy của Khúc Thừa Dụ và trận chiến trên sông Bạch Đằng (năm 938) của Ngô Quyền.',
+                    'Khởi nghĩa Phùng Hưng đánh chiếm phủ thành Tống Bình vào cuối thế kỉ VIII.'
+                ],
+                correctIndex: 2
+            },
+            {
+                question: 'Câu 6. Các cuộc khởi nghĩa tiêu biểu trong thời kì Bắc thuộc mang ý nghĩa lịch sử nào sau đây?',
+                options: [
+                    'Đưa Việt Nam trở thành một cường quốc quân sự hàng đầu khu vực.',
+                    'Thể hiện tinh thần yêu nước, ý chí quật cường của dân tộc trong đấu tranh giành độc lập.',
+                    'Chấm dứt hoàn toàn mọi cuộc chiến tranh xâm lược từ phương Bắc.',
+                    'Mở đầu cho thời kì phát triển rực rỡ nhất của chế độ phong kiến Việt Nam.'
+                ],
+                correctIndex: 1
+            }
+        ];
+
+        let currentState = GAME_STATE.MENU;
+        let scene, camera, renderer, clock;
+        let ceilingFans = [];
+        let colliders = []; // AABB colliders: { minX, maxX, minZ, maxZ }
+        let stolenItems = [];
+        let activeCenterStudent = null; // Bạn học sinh vừa được chọn ngẫu nhiên ở bàn chính giữa
+        let foundCount = 0;
+        let answeredQuestionCount = 0;
+        let elapsedTime = 0;
+        let hoveredItem = null;
+        let hoveredStudent = null;
+        let pendingPickupItem = null;
+        let isQuizLocked = false;
+
+        // Hàng đợi câu hỏi ngẫu nhiên không trùng lặp
+        let remainingQuestionIndices = [];
+        let currentQuestionIndex = null;
+
+        // Hàng đợi học sinh ngẫu nhiên không trùng lặp cho đến khi gọi hết danh sách
+        let remainingStudentPool = [];
+        let currentSelectedStudentName = '';
+
+        // Trạng thái nhân vật & camera (khóa roll = 0 bằng Euler YXZ)
+        const player = {
+            pos: new THREE.Vector3(1.8, 1.65, 2.8),
+            yaw: 0.25,
+            pitch: -0.05,
+            eyeHeight: 1.65,
+            radius: 0.26,
+            walkSpeed: 4.5,
+            sprintSpeed: 7.2,
+            bobTime: 0
+        };
+
+        const keys = {};
+        let isPointerLocked = false;
+        let isDraggingMouse = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+
+        // Raycaster cho tương tác nhặt đồ & nhìn tên học sinh
+        const raycaster = new THREE.Raycaster();
+        const screenCenter = new THREE.Vector2(0, 0);
+
+        // Chú chó 3D & hoạt cảnh
+        let dogGroup = null;
+        let dogParts = {};
+        let cutsceneTime = 0;
+        let lastBarkTime = -1;
+        let toastTimer = null;
+
+        // Tia sáng gợi ý tạm thời
+        let hintBeam = null;
+        let hintBeamTimer = 0;
+
+        // =========================================================================
+        // 4B. DANH SÁCH LỚP 11D4 & CHỌN NGẪU NHIÊN 1 BẠN LÊN BÀN CHÍNH GIỮA (ALT)
+        // =========================================================================
+        const FULL_STUDENT_LIST = [
+            'Trần Nguyễn Minh An',
+            'Lê Quốc Anh',
+            'Nguyễn Ngọc Tuấn Anh',
+            'Nguyễn Thái Quốc Anh',
+            'Vũ Nguyễn Quỳnh Anh',
+            'Lê Ngọc Hồng Ân',
+            'Phạm Gia Bảo',
+            'Phạm Văn Duy',
+            'Đoàn Phúc Đại',
+            'Lê Thu Hằng',
+            'Trần Ngọc Hân',
+            'Trần Quang Huy',
+            'Trần Minh Luân',
+            'Lê Xuân Quang Minh',
+            'Trần Lê Diễm My',
+            'Trần Phạm Trà My',
+            'Nguyễn Thị An Nhi',
+            'Nguyễn Thị Yến Nhi',
+            'Nguyễn Ngọc Gia Như',
+            'Tạ Đình Phong',
+            'Đoàn Ngọc Phúc',
+            'Nguyễn Thị Nhã Phương',
+            'Nguyễn Gia Quý',
+            'Nguyễn Thị Như Quỳnh',
+            'Phạm Trần Hoàng Sơn',
+            'Trần Quốc Thái',
+            'Nguyễn Thị Hiền Thục',
+            'Nguyễn Thị Anh Thư',
+            'Võ Quốc Thử',
+            'Vũ Ngọc Hoài Thương',
+            'Phạm Khánh Thy',
+            'Tô Nhật Tiến',
+            'Quách Vũ Bảo Trân',
+            'Trần Thị Huyền Trân',
+            'Lê Thanh Trúc',
+            'Trần Thị Thủy Trúc',
+            'Phạm Đình Trưởng',
+            'Nguyễn Huỳnh Ánh Tuyết',
+            'VÕ THÀNH TRUNG'
+        ];
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function resetQuestionPool() {
+            remainingQuestionIndices = shuffleArray(QUIZ_QUESTIONS.map((_, idx) => idx));
+            currentQuestionIndex = null;
+            answeredQuestionCount = 0;
+        }
+
+        function drawRandomQuestionIndex() {
+            if (remainingQuestionIndices.length === 0) {
+                remainingQuestionIndices = shuffleArray(QUIZ_QUESTIONS.map((_, idx) => idx));
+            }
+            return remainingQuestionIndices[0];
+        }
+
+        function consumeQuestionIndex(qIdx) {
+            const pos = remainingQuestionIndices.indexOf(qIdx);
+            if (pos !== -1) {
+                remainingQuestionIndices.splice(pos, 1);
+            }
+        }
+
+        // Tạo bảng tên 3D nổi ngay phía trên đầu bạn ngồi ở bàn chính giữa
+        function createStudentLabelSprite(name) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 140;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(14, 14, canvas.width - 28, canvas.height - 28, 28);
+            } else {
+                ctx.rect(14, 14, canvas.width - 28, canvas.height - 28);
+            }
+            ctx.fill();
+
+            ctx.strokeStyle = '#a78bfa';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 38px "Be Vietnam Pro", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(name, canvas.width / 2, canvas.height / 2 + 2);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(2.1, 0.46, 1);
+            sprite.position.set(0, 1.88, 0);
+            return sprite;
+        }
+
+        function guessFemaleName(fullName) {
+            const lower = fullName.toLowerCase();
+            const femaleKeywords = ['thị', 'quỳnh', 'hằng', 'hân', 'my', 'nhi', 'như', 'phương', 'thục', 'thư', 'thương', 'thy', 'trân', 'trúc', 'tuyết', 'hồng ân'];
+            return femaleKeywords.some(kw => lower.includes(kw));
+        }
+
+        function clearCenterStudent() {
+            if (activeCenterStudent) {
+                scene.remove(activeCenterStudent.group);
+                activeCenterStudent = null;
+            }
+            currentSelectedStudentName = '';
+            document.getElementById('selected-student-banner').style.display = 'none';
+        }
+
+        // Đặt 1 bạn được chọn ngẫu nhiên ngồi ngay tại bàn chính giữa lớp (x = 0.0, z = 0.58)
+        function spawnCenterStudent(name) {
+            if (activeCenterStudent) {
+                scene.remove(activeCenterStudent.group);
+                activeCenterStudent = null;
+            }
+
+            const isFemale = guessFemaleName(name);
+            const accents = [0x2563eb, 0x7c3aed, 0xec4899, 0x0ea5e9, 0x10b981, 0xf59e0b, 0x14b8a6];
+            const accentColor = accents[Math.floor(Math.random() * accents.length)];
+            const hairColors = [0x1e293b, 0x271c19, 0x3b261d, 0x111827];
+            const hairColor = hairColors[Math.floor(Math.random() * hairColors.length)];
+
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c29b, roughness: 0.75 });
+            const shirtMat = new THREE.MeshStandardMaterial({ color: 0xeaf0f6, roughness: 0.7 });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+            const shoeMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+            const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.85 });
+            const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.5 });
+
+            const group = new THREE.Group();
+            // Bàn chính giữa nằm ở (0.0, z = 0.05), ghế băng ngay sau bàn ở z = 0.57
+            group.position.set(0.0, 0, 0.58);
+            group.rotation.y = Math.PI; // Quay mặt hướng về bảng đen
+
+            // Chân ngồi trên ghế
+            const leftThigh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.34), pantsMat);
+            leftThigh.position.set(-0.11, 0.52, 0.14);
+            const rightThigh = leftThigh.clone();
+            rightThigh.position.x = 0.11;
+
+            const leftShin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.12), pantsMat);
+            leftShin.position.set(-0.11, 0.25, 0.28);
+            const rightShin = leftShin.clone();
+            rightShin.position.x = 0.11;
+
+            const leftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.08, 0.2), shoeMat);
+            leftShoe.position.set(-0.11, 0.05, 0.31);
+            const rightShoe = leftShoe.clone();
+            rightShoe.position.x = 0.11;
+            group.add(leftThigh, rightThigh, leftShin, rightShin, leftShoe, rightShoe);
+
+            // Thân áo đồng phục trắng
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.48, 0.24), shirtMat);
+            torso.position.set(0, 0.80, 0);
+            group.add(torso);
+
+            const badge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 0.02), accentMat);
+            badge.position.set(0.10, 0.90, 0.125);
+            group.add(badge);
+
+            // Hai cánh tay
+            const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.36, 0.12), shirtMat);
+            leftArm.position.set(-0.26, 0.82, 0.12);
+            leftArm.rotation.x = -0.85;
+            const rightArm = leftArm.clone();
+            rightArm.position.x = 0.26;
+            group.add(leftArm, rightArm);
+
+            // Đầu & Tóc
+            const headGroup = new THREE.Group();
+            headGroup.position.set(0, 1.08, 0);
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 8), skinMat);
+            neck.position.y = 0.02;
+            headGroup.add(neck);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.27, 0.26), skinMat);
+            head.position.y = 0.18;
+            headGroup.add(head);
+
+            const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.02), eyeMat);
+            leftEye.position.set(-0.06, 0.20, 0.13);
+            const rightEye = leftEye.clone();
+            rightEye.position.x = 0.06;
+            headGroup.add(leftEye, rightEye);
+
+            const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.28), hairMat);
+            hairTop.position.y = 0.31;
+            headGroup.add(hairTop);
+
+            const hairBack = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, isFemale ? 0.34 : 0.20, 0.08),
+                hairMat
+            );
+            hairBack.position.set(0, isFemale ? 0.12 : 0.19, -0.12);
+            headGroup.add(hairBack);
+
+            if (isFemale) {
+                const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.16), hairMat);
+                sideL.position.set(-0.135, 0.15, -0.02);
+                const sideR = sideL.clone();
+                sideR.position.x = 0.135;
+                const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.04), accentMat);
+                ribbon.position.set(0, 0.24, -0.17);
+                headGroup.add(sideL, sideR, ribbon);
+            }
+
+            group.add(headGroup);
+
+            // Vòng sáng nổi bật quanh vị trí bàn chính giữa
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.55, 0.68, 32),
+                new THREE.MeshBasicMaterial({ color: 0x8b5cf6, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.set(0, 0.03, 0.1);
+            group.add(ring);
+
+            // Gắn tên học sinh vào từng mesh để nhận diện khi nhìn vào
+            group.traverse(child => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    child.userData.studentName = name;
+                }
+            });
+
+            // Bảng tên nổi phía trên đầu
+            const labelSprite = createStudentLabelSprite(name);
+            group.add(labelSprite);
+
+            scene.add(group);
+            activeCenterStudent = { name, group, headGroup, ring };
+        }
+
+        function pickRandomStudent() {
+            if (currentState !== GAME_STATE.PLAYING && currentState !== GAME_STATE.QUIZ) return;
+
+            if (remainingStudentPool.length === 0) {
+                remainingStudentPool = shuffleArray(FULL_STUDENT_LIST);
+            }
+            const chosenName = remainingStudentPool.pop();
+            currentSelectedStudentName = chosenName;
+
+            spawnCenterStudent(chosenName);
+            sound.playStudentPicked();
+
+            const banner = document.getElementById('selected-student-banner');
+            const nameEl = document.getElementById('selected-student-name');
+            nameEl.textContent = chosenName;
+            banner.style.display = 'flex';
+
+            const quizStudentEl = document.getElementById('quiz-student-name');
+            if (quizStudentEl) {
+                quizStudentEl.textContent = `🎯 Người trả lời: ${chosenName}`;
+            }
+
+            showToast(`🎲 Đã chọn ngẫu nhiên: ${chosenName} ngồi tại bàn chính giữa! (Nhìn vào bạn và nhấn E/Click để hỏi bài)`, 4200);
+        }
+
+        // =========================================================================
+        // 3. CANVAS TEXTURES (Bảng đen lớp 11D4 & Biển tên lớp)
+        // =========================================================================
+        function createChalkboardTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 384;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#14452f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Vệt phấn nhẹ
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+            for (let i = 0; i < 40; i++) {
+                ctx.fillRect(Math.random() * 1024, Math.random() * 384, 70, 6);
+            }
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 54px "Be Vietnam Pro", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('LỚP 11D4 - ÔN TẬP LỊCH SỬ', 512, 92);
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(120, 120);
+            ctx.lineTo(904, 120);
+            ctx.stroke();
+
+            ctx.font = '600 32px "Be Vietnam Pro", sans-serif';
+            ctx.fillStyle = '#fef08a';
+            ctx.textAlign = 'left';
+            ctx.fillText('Sĩ số: 40/40', 80, 195);
+            ctx.fillText('Nhiệm vụ: Tìm lại 6 món đồ bị chú chó tha mất!', 80, 255);
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillText('Mẹo: Nhấn phím Alt để gọi ngẫu nhiên 1 bạn lên bàn giữa!', 80, 315);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function createSignTexture(text) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 160;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#1e3a8a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 74px "Be Vietnam Pro", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        // =========================================================================
+        // 4. ENVIRONMENT BUILDER (Phòng 11D4, Hành lang, Sân trường)
+        // =========================================================================
+        function createBox(w, h, d, color, x, y, z, castShadow = true, receiveShadow = true) {
+            const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, d),
+                new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.05 })
+            );
+            mesh.position.set(x, y, z);
+            mesh.castShadow = castShadow;
+            mesh.receiveShadow = receiveShadow;
+            scene.add(mesh);
+            return mesh;
+        }
+
+        function addCollider(minX, maxX, minZ, maxZ) {
+            colliders.push({ minX, maxX, minZ, maxZ });
+        }
+
+        function buildEnvironment() {
+            colliders = [];
+            ceilingFans = [];
+
+            // --- Ánh sáng tự nhiên dịu mắt, cân bằng tương phản ---
+            const ambient = new THREE.AmbientLight(0xfff4e0, 0.42);
+            scene.add(ambient);
+
+            const hemi = new THREE.HemisphereLight(0x93c5fd, 0x86efac, 0.30);
+            scene.add(hemi);
+
+            const sun = new THREE.DirectionalLight(0xfff3d6, 0.78);
+            sun.position.set(16, 22, 12);
+            sun.castShadow = true;
+            sun.shadow.mapSize.width = 2048;
+            sun.shadow.mapSize.height = 2048;
+            sun.shadow.camera.near = 1;
+            sun.shadow.camera.far = 60;
+            sun.shadow.camera.left = -22;
+            sun.shadow.camera.right = 26;
+            sun.shadow.camera.top = 20;
+            sun.shadow.camera.bottom = -20;
+            sun.shadow.bias = -0.0008;
+            scene.add(sun);
+
+            // Đèn trong lớp học (dịu nhẹ, không gây chói tường)
+            const roomLight1 = new THREE.PointLight(0xfff6e5, 0.28, 16);
+            roomLight1.position.set(-2.5, 3.6, -1.5);
+            scene.add(roomLight1);
+
+            const roomLight2 = new THREE.PointLight(0xfff6e5, 0.28, 16);
+            roomLight2.position.set(2.5, 3.6, 2.0);
+            scene.add(roomLight2);
+
+            // =================================================================
+            // A. PHÒNG HỌC LỚP 11D4 (X: -6.5 -> +6.5, Z: -5.5 -> +5.5, Y: 0 -> 4.0)
+            // =================================================================
+            // Sàn lớp học (tông kem gỗ dịu)
+            createBox(13, 0.2, 11, 0xe2d2b5, 0, -0.1, 0, false, true);
+            // Trần lớp học
+            createBox(13.4, 0.2, 11.4, 0xe2e8f0, 0, 4.1, 0, false, false);
+
+            // Tường trước (Z = -5.5)
+            createBox(13, 4.0, 0.25, 0xe8ddba, 0, 2.0, -5.5, true, true);
+            addCollider(-6.6, 6.6, -5.7, -5.3);
+
+            // Tường sau (Z = +5.5)
+            createBox(13, 4.0, 0.25, 0xe8ddba, 0, 2.0, 5.5, true, true);
+            addCollider(-6.6, 6.6, 5.3, 5.7);
+
+            // Tường trái có cửa sổ (X = -6.5)
+            createBox(0.25, 1.1, 11, 0xe8ddba, -6.5, 0.55, 0, true, true);
+            createBox(0.25, 0.9, 11, 0xe8ddba, -6.5, 3.55, 0, true, true);
+            createBox(0.25, 2.0, 1.5, 0xe8ddba, -6.5, 2.1, -4.75);
+            createBox(0.25, 2.0, 1.4, 0xe8ddba, -6.5, 2.1, -1.2);
+            createBox(0.25, 2.0, 1.4, 0xe8ddba, -6.5, 2.1, 2.2);
+            createBox(0.25, 2.0, 1.0, 0xe8ddba, -6.5, 2.1, 5.0);
+            [-2.95, 0.5, 3.7].forEach(wz => {
+                createBox(0.3, 0.1, 2.1, 0x7c3a14, -6.5, 1.15, wz);
+                const glass = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.05, 1.9, 2.0),
+                    new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.35 })
+                );
+                glass.position.set(-6.5, 2.1, wz);
+                scene.add(glass);
+            });
+            addCollider(-6.7, -6.3, -5.6, 5.6);
+
+            // Tường phải giáp hành lang (X = +6.5) - Có cửa ra vào ở Z từ +2.2 đến +4.2
+            createBox(0.25, 4.0, 7.7, 0xe8ddba, 6.5, 2.0, -1.65, true, true);
+            createBox(0.25, 4.0, 1.3, 0xe8ddba, 6.5, 2.0, 4.85, true, true);
+            createBox(0.25, 1.3, 2.0, 0xe8ddba, 6.5, 3.35, 3.2, true, true);
+            addCollider(6.3, 6.7, -5.6, 2.15);
+            addCollider(6.3, 6.7, 4.25, 5.6);
+
+            // Khung cửa & Cánh cửa mở sang hành lang
+            createBox(0.32, 2.7, 0.12, 0x7c3a14, 6.5, 1.35, 2.2);
+            createBox(0.32, 2.7, 0.12, 0x7c3a14, 6.5, 1.35, 4.2);
+            const openDoor = createBox(1.1, 2.55, 0.08, 0x9a4d1e, 7.05, 1.28, 2.25);
+            openDoor.rotation.y = 0.25;
+
+            // Biển tên lớp 11D4 treo phía trên cửa ngoài hành lang
+            const signMat = new THREE.MeshStandardMaterial({ map: createSignTexture('LỚP 11D4'), roughness: 0.5 });
+            const signMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 1.45), signMat);
+            signMesh.position.set(6.68, 3.1, 3.2);
+            scene.add(signMesh);
+
+            // Bảng xanh phía trước lớp (Z = -5.32)
+            const boardFrame = createBox(5.4, 1.95, 0.1, 0x7c3a14, 0, 2.1, -5.35);
+            const boardFace = new THREE.Mesh(
+                new THREE.PlaneGeometry(5.1, 1.72),
+                new THREE.MeshStandardMaterial({ map: createChalkboardTexture(), roughness: 0.85 })
+            );
+            boardFace.position.set(0, 2.1, -5.29);
+            scene.add(boardFace);
+            // Khay phấn
+            createBox(4.8, 0.08, 0.18, 0x9a561e, 0, 1.15, -5.22);
+
+            // Bục giảng & Bàn giáo viên
+            createBox(4.6, 0.18, 1.7, 0xc9b18a, 0, 0.09, -4.45, false, true);
+            createBox(1.6, 0.08, 0.78, 0x8d4c1f, 3.3, 0.82, -4.15);
+            createBox(1.45, 0.78, 0.65, 0x7a3e17, 3.3, 0.41, -4.15);
+            addCollider(2.45, 4.15, -4.6, -3.7);
+
+            // Tủ hồ sơ góc sau bên trái
+            createBox(1.1, 1.9, 0.55, 0x64748b, -5.6, 0.95, 4.9);
+            addCollider(-6.2, -5.0, 4.55, 5.3);
+
+            // 12 Bộ bàn ghế học sinh (3 dãy x 4 hàng)
+            const deskCols = [-3.6, 0.0, 3.6];
+            const deskRows = [-1.85, 0.05, 1.95, 3.85];
+            deskCols.forEach(dx => {
+                deskRows.forEach(dz => {
+                    buildStudentDesk(dx, dz);
+                });
+            });
+
+            // 2 Quạt trần
+            buildCeilingFan(-2.4, -0.5);
+            buildCeilingFan(2.4, 1.2);
+
+            // =================================================================
+            // B. HÀNH LANG (X: +6.5 -> +10.2, Z: -7.5 -> +7.5)
+            // =================================================================
+            createBox(3.8, 0.2, 15.0, 0xcbd5e1, 8.4, -0.1, 0, false, true);
+            createBox(4.0, 0.2, 15.4, 0xdbe2ea, 8.5, 4.1, 0, true, false);
+
+            // Các cột hành lang dọc X = 10.1
+            [-6.5, -2.2, 2.2, 6.5].forEach(pz => {
+                createBox(0.45, 4.0, 0.45, 0xe2d39c, 10.1, 2.0, pz);
+                addCollider(9.8, 10.4, pz - 0.3, pz + 0.3);
+            });
+
+            // Lan can thấp 2 đầu hành lang (chừa lối đi xuống sân ở giữa)
+            createBox(0.18, 0.85, 4.0, 0x94a3b8, 10.1, 0.42, -4.35);
+            addCollider(9.9, 10.3, -6.4, -2.3);
+            createBox(0.18, 0.85, 4.0, 0x94a3b8, 10.1, 0.42, 4.35);
+            addCollider(9.9, 10.3, 2.3, 6.4);
+
+            // Chậu cây dọc hành lang
+            buildPottedPlant(9.3, -5.2);
+            buildPottedPlant(9.3, 5.4);
+            buildPottedPlant(7.4, -4.8);
+
+            // =================================================================
+            // C. SÂN TRƯỜNG NHỎ (X: +10.2 -> +23.5, Z: -9.5 -> +9.5)
+            // =================================================================
+            // Sân gạch lát
+            createBox(14.5, 0.2, 20.0, 0xb0bec5, 17.2, -0.15, 0, false, true);
+
+            // Bãi cỏ xanh 2 bên sân
+            createBox(5.5, 0.08, 6.0, 0x3ba85c, 19.5, -0.02, -5.5, false, true);
+            createBox(5.5, 0.08, 6.0, 0x3ba85c, 19.5, -0.02, 5.5, false, true);
+
+            // Cây xanh sân trường
+            buildTree(20.5, -6.2);
+            buildTree(20.5, 6.2);
+            buildTree(14.0, -7.2);
+            buildTree(14.0, 7.2);
+
+            // Ghế đá sân trường
+            buildBench(15.2, -4.5);
+            buildBench(15.2, 4.5);
+
+            // Cột cờ giữa sân
+            buildFlagpole(18.5, 0.0);
+
+            // Tường rào bao quanh sân trường để giữ người chơi trong khu vực
+            createBox(0.3, 1.8, 19.4, 0xd4c8a6, 23.6, 0.9, 0); // Rào đông
+            createBox(17.5, 1.8, 0.3, 0xd4c8a6, 15.0, 0.9, -9.5); // Rào bắc
+            createBox(17.5, 1.8, 0.3, 0xd4c8a6, 15.0, 0.9, 9.5);  // Rào nam
+            addCollider(23.3, 24.0, -9.8, 9.8);
+            addCollider(6.4, 24.0, -9.8, -9.2);
+            addCollider(6.4, 24.0, 9.2, 9.8);
+        }
+
+        function buildStudentDesk(x, z) {
+            createBox(1.5, 0.06, 0.65, 0xb86f2a, x, 0.75, z);
+            createBox(1.38, 0.14, 0.52, 0x9a561e, x, 0.65, z);
+            createBox(0.06, 0.74, 0.55, 0x475569, x - 0.68, 0.37, z);
+            createBox(0.06, 0.74, 0.55, 0x475569, x + 0.68, 0.37, z);
+            // Ghế băng phía sau bàn
+            createBox(1.42, 0.06, 0.32, 0x9a561e, x, 0.44, z + 0.52);
+            createBox(0.06, 0.44, 0.28, 0x475569, x - 0.6, 0.22, z + 0.52);
+            createBox(0.06, 0.44, 0.28, 0x475569, x + 0.6, 0.22, z + 0.52);
+
+            addCollider(x - 0.78, x + 0.78, z - 0.36, z + 0.72);
+        }
+
+        function buildCeilingFan(x, z) {
+            const fanGroup = new THREE.Group();
+            fanGroup.position.set(x, 3.72, z);
+
+            const rod = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8),
+                new THREE.MeshStandardMaterial({ color: 0x64748b })
+            );
+            rod.position.y = 0.2;
+            fanGroup.add(rod);
+
+            const hub = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12),
+                new THREE.MeshStandardMaterial({ color: 0x334155 })
+            );
+            fanGroup.add(hub);
+
+            const bladeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.5 });
+            for (let i = 0; i < 3; i++) {
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.025, 0.14), bladeMat);
+                const angle = (i * Math.PI * 2) / 3;
+                blade.position.set(Math.cos(angle) * 0.52, 0, Math.sin(angle) * 0.52);
+                blade.rotation.y = -angle;
+                fanGroup.add(blade);
+            }
+
+            scene.add(fanGroup);
+            ceilingFans.push(fanGroup);
+        }
+
+        function buildPottedPlant(x, z) {
+            const pot = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.28, 0.22, 0.42, 10),
+                new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 })
+            );
+            pot.position.set(x, 0.21, z);
+            pot.castShadow = true;
+            scene.add(pot);
+
+            const foliage = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.38, 0),
+                new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.8 })
+            );
+            foliage.position.set(x, 0.68, z);
+            foliage.castShadow = true;
+            scene.add(foliage);
+
+            addCollider(x - 0.35, x + 0.35, z - 0.35, z + 0.35);
+        }
+
+        function buildTree(x, z) {
+            const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.22, 0.32, 2.4, 8),
+                new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.9 })
+            );
+            trunk.position.set(x, 1.2, z);
+            trunk.castShadow = true;
+            scene.add(trunk);
+
+            const crownMat = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
+            const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 1), crownMat);
+            crown1.position.set(x, 3.1, z);
+            crown1.castShadow = true;
+            scene.add(crown1);
+
+            const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 1), new THREE.MeshStandardMaterial({ color: 0x388e3c, roughness: 0.85 }));
+            crown2.position.set(x + 0.5, 3.8, z - 0.3);
+            crown2.castShadow = true;
+            scene.add(crown2);
+
+            addCollider(x - 0.45, x + 0.45, z - 0.45, z + 0.45);
+        }
+
+        function buildBench(x, z) {
+            createBox(1.9, 0.09, 0.48, 0xd1d5db, x, 0.48, z);
+            createBox(0.18, 0.48, 0.42, 0x9ca3af, x - 0.72, 0.24, z);
+            createBox(0.18, 0.48, 0.42, 0x9ca3af, x + 0.72, 0.24, z);
+            addCollider(x - 1.0, x + 1.0, z - 0.32, z + 0.32);
+        }
+
+        function buildFlagpole(x, z) {
+            // Bệ cột cờ
+            createBox(1.2, 0.35, 1.2, 0xcbd5e1, x, 0.175, z);
+            const pole = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.045, 0.06, 6.2, 10),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.3 })
+            );
+            pole.position.set(x, 3.3, z);
+            pole.castShadow = true;
+            scene.add(pole);
+
+            // Lá cờ đỏ sao vàng
+            const flag = new THREE.Mesh(
+                new THREE.BoxGeometry(1.15, 0.72, 0.03),
+                new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 })
+            );
+            flag.position.set(x + 0.6, 5.95, z);
+            scene.add(flag);
+
+            const star = new THREE.Mesh(
+                new THREE.BoxGeometry(0.24, 0.24, 0.04),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
+            );
+            star.position.set(x + 0.6, 5.95, z);
+            star.rotation.z = Math.PI / 4;
+            scene.add(star);
+
+            addCollider(x - 0.68, x + 0.68, z - 0.68, z + 0.68);
+        }
+
+        // =========================================================================
+        // 5. PLAYFUL 3D DOG BUILDER
+        // =========================================================================
+        function buildDog() {
+            dogGroup = new THREE.Group();
+            const furMat = new THREE.MeshStandardMaterial({ color: 0xc97b2b, roughness: 0.8 });
+            const bellyMat = new THREE.MeshStandardMaterial({ color: 0xf5deb3, roughness: 0.85 });
+            const earMat = new THREE.MeshStandardMaterial({ color: 0x7c3f14, roughness: 0.85 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 });
+            const collarMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 });
+
+            // Thân chó
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.78), furMat);
+            body.position.set(0, 0.44, 0);
+            dogGroup.add(body);
+
+            const chest = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 0.3), bellyMat);
+            chest.position.set(0, 0.42, 0.26);
+            dogGroup.add(chest);
+
+            // Vòng cổ đỏ
+            const collar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.12), collarMat);
+            collar.position.set(0, 0.54, 0.36);
+            dogGroup.add(collar);
+
+            // Đầu chó
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.34), furMat);
+            head.position.set(0, 0.72, 0.44);
+            dogGroup.add(head);
+
+            // Mõm & Mũi
+            const snout = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.18), bellyMat);
+            snout.position.set(0, 0.65, 0.64);
+            dogGroup.add(snout);
+
+            const nose = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.05), darkMat);
+            nose.position.set(0, 0.69, 0.74);
+            dogGroup.add(nose);
+
+            // Mắt
+            const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.04), darkMat);
+            eyeL.position.set(-0.09, 0.76, 0.61);
+            const eyeR = eyeL.clone();
+            eyeR.position.x = 0.09;
+            dogGroup.add(eyeL, eyeR);
+
+            // Tai rủ tinh nghịch
+            const earL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.14), earMat);
+            earL.position.set(-0.2, 0.74, 0.42);
+            earL.rotation.z = 0.22;
+            const earR = earL.clone();
+            earR.position.x = 0.2;
+            earR.rotation.z = -0.22;
+            dogGroup.add(earL, earR);
+
+            // Đuôi vẫy
+            const tail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.34), earMat);
+            tail.position.set(0, 0.58, -0.48);
+            tail.rotation.x = 0.65;
+            dogGroup.add(tail);
+
+            // 4 Chân
+            const legGeo = new THREE.BoxGeometry(0.11, 0.34, 0.11);
+            const legFL = new THREE.Mesh(legGeo, furMat); legFL.position.set(-0.14, 0.17, 0.26);
+            const legFR = new THREE.Mesh(legGeo, furMat); legFR.position.set(0.14, 0.17, 0.26);
+            const legBL = new THREE.Mesh(legGeo, furMat); legBL.position.set(-0.14, 0.17, -0.26);
+            const legBR = new THREE.Mesh(legGeo, furMat); legBR.position.set(0.14, 0.17, -0.26);
+            dogGroup.add(legFL, legFR, legBL, legBR);
+
+            // Túi đồ ngậm ở miệng lúc ăn trộm (ẩn khi vào gameplay)
+            const lootBag = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.18, 0),
+                new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.7 })
+            );
+            lootBag.position.set(0, 0.58, 0.78);
+            lootBag.visible = false;
+            dogGroup.add(lootBag);
+
+            dogGroup.traverse(c => { if (c.isMesh) c.castShadow = true; });
+            dogGroup.position.set(17.5, 0, 2.5);
+            scene.add(dogGroup);
+
+            dogParts = { tail, legFL, legFR, legBL, legBR, lootBag };
+        }
+
+        // =========================================================================
+        // 6. 6 STOLEN ITEMS & HIDING SPOTS
+        // =========================================================================
+        const ITEM_DEFINITIONS = [
+            { id: 'so_dau_bai', name: 'Sổ đầu bài', type: 'book_red' },
+            { id: 'may_tinh', name: 'Máy tính cầm tay', type: 'calculator' },
+            { id: 'hop_but', name: 'Hộp bút', type: 'pencil_case' },
+            { id: 'chia_khoa', name: 'Chìa khóa lớp 11D4', type: 'keys' },
+            { id: 'sach_gk', name: 'Sách giáo khoa', type: 'book_blue' },
+            { id: 'binh_nuoc', name: 'Bình nước', type: 'bottle' }
+        ];
+
+        const HIDING_SPOTS = [
+            { x: -5.4, y: 0.22, z: -4.2, hint: 'Gần góc bục giảng bên trái trong lớp 11D4!' },
+            { x: 5.4, y: 0.22, z: -4.5, hint: 'Phía sau bàn giáo viên ở góc phải lớp học!' },
+            { x: -5.4, y: 0.22, z: 3.4, hint: 'Gần dãy cửa sổ phía cuối lớp 11D4!' },
+            { x: 8.6, y: 0.22, z: -5.2, hint: 'Ngoài hành lang, gần chậu cây phía đầu lớp!' },
+            { x: 8.8, y: 0.22, z: 5.5, hint: 'Cuối hành lang gần chậu cây góc phải!' },
+            { x: 15.2, y: 0.62, z: -4.5, hint: 'Trên ghế đá bên trái ngoài sân trường!' },
+            { x: 15.2, y: 0.62, z: 4.5, hint: 'Trên ghế đá bên phải ngoài sân trường!' },
+            { x: 19.6, y: 0.22, z: -5.4, hint: 'Trên bãi cỏ xanh gần gốc cây bên trái sân!' },
+            { x: 19.6, y: 0.22, z: 5.4, hint: 'Trên bãi cỏ xanh gần gốc cây bên phải sân!' },
+            { x: 18.5, y: 0.45, z: 0.85, hint: 'Ngay cạnh bệ cột cờ ở giữa sân trường!' }
+        ];
+
+        function createItemMesh(type, itemId) {
+            const group = new THREE.Group();
+
+            if (type === 'book_red' || type === 'book_blue') {
+                const coverColor = type === 'book_red' ? 0xdc2626 : 0x2563eb;
+                const cover = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.36, 0.08, 0.46),
+                    new THREE.MeshStandardMaterial({ color: coverColor, roughness: 0.5 })
+                );
+                const pages = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.33, 0.06, 0.43),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 })
+                );
+                pages.position.x = 0.02;
+                group.add(cover, pages);
+            } else if (type === 'calculator') {
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.24, 0.05, 0.38),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+                );
+                const screen = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.18, 0.055, 0.1),
+                    new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.3 })
+                );
+                screen.position.z = -0.1;
+                group.add(body, screen);
+            } else if (type === 'pencil_case') {
+                const box = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.09, 0.09, 0.38, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 })
+                );
+                box.rotation.z = Math.PI / 2;
+                group.add(box);
+            } else if (type === 'keys') {
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.09, 0.02, 8, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.25 })
+                );
+                ring.rotation.x = Math.PI / 2;
+                const keyBlade = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.04, 0.02, 0.22),
+                    new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.8, roughness: 0.25 })
+                );
+                keyBlade.position.set(0.04, 0, 0.14);
+                group.add(ring, keyBlade);
+            } else if (type === 'bottle') {
+                const body = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.09, 0.09, 0.36, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.3 })
+                );
+                body.position.y = 0.14;
+                const cap = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.06, 0.06, 0.07, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+                );
+                cap.position.y = 0.34;
+                group.add(body, cap);
+            }
+
+            // Vòng sáng phát quang nhẹ giúp người chơi dễ nhận diện món đồ
+            const halo = new THREE.Mesh(
+                new THREE.RingGeometry(0.24, 0.34, 24),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+            );
+            halo.rotation.x = -Math.PI / 2;
+            halo.position.y = -0.08;
+            group.add(halo);
+
+            group.traverse(c => {
+                if (c.isMesh) {
+                    c.castShadow = true;
+                    c.userData.itemId = itemId;
+                }
+            });
+
+            return group;
+        }
+
+        function spawnStolenItems() {
+            // Xóa các món đồ cũ nếu chơi lại
+            stolenItems.forEach(item => scene.remove(item.mesh));
+            stolenItems = [];
+            foundCount = 0;
+
+            // Xáo trộn vị trí giấu đồ
+            const shuffledSpots = [...HIDING_SPOTS].sort(() => Math.random() - 0.5);
+
+            ITEM_DEFINITIONS.forEach((def, idx) => {
+                const spot = shuffledSpots[idx];
+                const mesh = createItemMesh(def.type, def.id);
+                mesh.position.set(spot.x, spot.y, spot.z);
+                scene.add(mesh);
+
+                stolenItems.push({
+                    id: def.id,
+                    name: def.name,
+                    mesh,
+                    baseY: spot.y,
+                    hint: spot.hint,
+                    found: false
+                });
+            });
+
+            renderChecklist();
+        }
+
+        function renderChecklist() {
+            const listEl = document.getElementById('item-list');
+            const counterEl = document.getElementById('found-counter');
+            counterEl.textContent = `${foundCount}/${ITEM_DEFINITIONS.length}`;
+
+            listEl.innerHTML = '';
+            stolenItems.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'item-row' + (item.found ? ' found' : '');
+                li.innerHTML = `<span class="item-check">${item.found ? '✓' : ''}</span><span>${item.name}</span>`;
+                listEl.appendChild(li);
+            });
+        }
+
+        // =========================================================================
+        // 7. CUTSCENE LOGIC (Chú chó chạy vào lớp 11D4 lấy đồ và tha ra sân)
+        // =========================================================================
+        function startCutscene() {
+            currentState = GAME_STATE.CUTSCENE;
+            cutsceneTime = 0;
+            lastBarkTime = -1;
+            elapsedTime = 0;
+            hoveredItem = null;
+            hoveredStudent = null;
+            pendingPickupItem = null;
+
+            resetQuestionPool();
+            clearCenterStudent();
+            spawnStolenItems();
+
+            document.getElementById('start-modal').style.display = 'none';
+            document.getElementById('victory-modal').style.display = 'none';
+            document.getElementById('quiz-modal').style.display = 'none';
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('cutscene-ui').style.display = 'block';
+
+            dogParts.lootBag.visible = false;
+            dogGroup.position.set(8.5, 0, 3.2);
+            dogGroup.rotation.y = -Math.PI / 2;
+
+            sound.playBark(40);
+        }
+
+        function updateCutscene(dt, elapsed) {
+            cutsceneTime += dt;
+            const caption = document.getElementById('cutscene-caption');
+
+            // Camera đặt ở góc cao trong lớp quay theo chú chó
+            camera.position.set(-2.5, 2.6, 3.6);
+            camera.lookAt(dogGroup.position.x, 0.7, dogGroup.position.z);
+
+            // Chuyển động chân chó chạy
+            const legSwing = Math.sin(elapsed * 18) * 0.6;
+            dogParts.legFL.rotation.x = legSwing;
+            dogParts.legBR.rotation.x = legSwing;
+            dogParts.legFR.rotation.x = -legSwing;
+            dogParts.legBL.rotation.x = -legSwing;
+            dogParts.tail.rotation.y = Math.sin(elapsed * 20) * 0.5;
+
+            if (cutsceneTime < 2.4) {
+                // Giai đoạn 1: Chạy từ cửa vào bàn giáo viên
+                const t = cutsceneTime / 2.4;
+                dogGroup.position.lerpVectors(new THREE.Vector3(8.2, 0, 3.2), new THREE.Vector3(2.8, 0, -3.2), t);
+                dogGroup.rotation.y = Math.atan2(2.8 - 8.2, -3.2 - 3.2);
+                caption.textContent = 'Ôi không! Một chú chó tinh nghịch vừa chạy vào lớp 11D4!';
+            } else if (cutsceneTime < 4.2) {
+                // Giai đoạn 2: Sủa và gom 6 món đồ
+                dogParts.lootBag.visible = true;
+                dogGroup.position.set(2.8, Math.abs(Math.sin(elapsed * 12)) * 0.25, -3.2);
+                dogGroup.rotation.y += dt * 4.5;
+                caption.textContent = 'Nó đang gom 6 món đồ quan trọng của lớp 11D4 kìa!';
+                if (lastBarkTime < 2.4) {
+                    lastBarkTime = cutsceneTime;
+                    sound.playBark(-20);
+                }
+            } else if (cutsceneTime < 6.8) {
+                // Giai đoạn 3: Chạy vụt qua cửa ra sân trường
+                const t = (cutsceneTime - 4.2) / 2.6;
+                dogGroup.position.lerpVectors(new THREE.Vector3(2.8, 0, -3.2), new THREE.Vector3(15.5, 0, 2.5), t);
+                dogGroup.rotation.y = Math.atan2(15.5 - 2.8, 2.5 - (-3.2));
+                caption.textContent = 'Nó tha đồ chạy ra hành lang và sân trường rồi! Mau đuổi theo tìm lại!';
+                if (lastBarkTime < 4.2) {
+                    lastBarkTime = cutsceneTime;
+                    sound.playBark(60);
+                }
+            } else {
+                finishCutscene();
+            }
+        }
+
+        function finishCutscene() {
+            currentState = GAME_STATE.PLAYING;
+            document.getElementById('cutscene-ui').style.display = 'none';
+            document.getElementById('hud').style.display = 'block';
+
+            // Đặt chú chó ra giữa sân trường chơi đùa
+            dogParts.lootBag.visible = false;
+            dogGroup.position.set(16.8, 0, 1.5);
+            dogGroup.rotation.y = -Math.PI / 2;
+
+            // Đặt nhân vật ở lối đi rộng trong lớp 11D4, khóa trục roll = 0
+            player.pos.set(1.8, player.eyeHeight, 2.8);
+            player.yaw = 0.25;
+            player.pitch = -0.05;
+            camera.rotation.order = 'YXZ';
+            camera.position.copy(player.pos);
+            camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+
+            window.focus();
+            showToast('Hãy tìm đủ 6 món đồ bị giấu và trả lời đúng các câu hỏi ôn bài nhé!', 4200);
+        }
+
+        // =========================================================================
+        // 8. PLAYER MOVEMENT, COLLISION & CAMERA
+        // =========================================================================
+        function checkCollision(nx, nz) {
+            const r = player.radius;
+            for (let i = 0; i < colliders.length; i++) {
+                const c = colliders[i];
+                if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function updatePlayer(dt) {
+            let moveZ = 0;
+            let moveX = 0;
+
+            if (keys['KeyW'] || keys['ArrowUp']) moveZ += 1;
+            if (keys['KeyS'] || keys['ArrowDown']) moveZ -= 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+            const isMoving = moveZ !== 0 || moveX !== 0;
+            if (isMoving) {
+                const len = Math.hypot(moveX, moveZ);
+                moveX /= len;
+                moveZ /= len;
+
+                const speed = (keys['ShiftLeft'] || keys['ShiftRight']) ? player.sprintSpeed : player.walkSpeed;
+                const sinY = Math.sin(player.yaw);
+                const cosY = Math.cos(player.yaw);
+
+                // Hướng nhìn trước là (-sinY, -cosY), hướng phải là (cosY, -sinY)
+                const dx = (-sinY * moveZ + cosY * moveX) * speed * dt;
+                const dz = (-cosY * moveZ - sinY * moveX) * speed * dt;
+
+                // Trượt mượt theo từng trục X và Z
+                if (!checkCollision(player.pos.x + dx, player.pos.z)) {
+                    player.pos.x += dx;
+                }
+                if (!checkCollision(player.pos.x, player.pos.z + dz)) {
+                    player.pos.z += dz;
+                }
+
+                player.bobTime += dt * (speed > 5 ? 12 : 8.5);
+            }
+
+            const bobOffset = isMoving ? Math.sin(player.bobTime) * 0.045 : 0;
+            camera.position.set(player.pos.x, player.eyeHeight + bobOffset, player.pos.z);
+            // Luôn khóa roll = 0 để không bao giờ bị nghiêng góc nhìn
+            camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+        }
+
+        function resetView() {
+            player.pitch = 0;
+            camera.rotation.order = 'YXZ';
+            camera.rotation.set(0, player.yaw, 0, 'YXZ');
+            showToast('🎯 Đã cân bằng lại góc nhìn!', 1800);
+        }
+
+        // =========================================================================
+        // 9. INTERACTION, QUIZ & HINTS
+        // =========================================================================
+        function updateInteraction() {
+            const crosshair = document.getElementById('crosshair');
+            const prompt = document.getElementById('interact-prompt');
+            const studentTag = document.getElementById('student-name-tag');
+
+            raycaster.setFromCamera(screenCenter, camera);
+
+            // 1. Kiểm tra nhìn vào 6 món đồ bị tha mất
+            const activeItemMeshes = [];
+            stolenItems.forEach(item => {
+                if (!item.found) {
+                    item.mesh.traverse(c => { if (c.isMesh) activeItemMeshes.push(c); });
+                }
+            });
+
+            hoveredItem = null;
+            const itemHits = raycaster.intersectObjects(activeItemMeshes, false);
+            if (itemHits.length > 0 && itemHits[0].distance <= 3.6) {
+                const hitId = itemHits[0].object.userData.itemId;
+                hoveredItem = stolenItems.find(i => i.id === hitId && !i.found) || null;
+            }
+
+            // 2. Kiểm tra nhìn vào bạn học sinh đang ngồi ở bàn chính giữa
+            if (activeCenterStudent) {
+                const studentMeshes = [];
+                activeCenterStudent.group.traverse(c => { if (c.isMesh) studentMeshes.push(c); });
+                const studentHits = raycaster.intersectObjects(studentMeshes, false);
+                if (studentHits.length > 0 && studentHits[0].distance <= 8.5) {
+                    hoveredStudent = activeCenterStudent.name;
+                } else {
+                    hoveredStudent = null;
+                }
+            } else {
+                hoveredStudent = null;
+            }
+
+            if (hoveredStudent) {
+                studentTag.textContent = `👤 ${hoveredStudent} • Bàn chính giữa`;
+                studentTag.style.display = 'block';
+            } else {
+                studentTag.style.display = 'none';
+            }
+
+            if (hoveredItem) {
+                crosshair.classList.add('active');
+                prompt.textContent = `Nhấn [E] hoặc [Click] để nhặt: ${hoveredItem.name}`;
+                prompt.style.display = 'block';
+            } else if (hoveredStudent) {
+                crosshair.classList.add('active');
+                prompt.textContent = `Nhấn [E] hoặc [Click] để hỏi bài bạn ${hoveredStudent}`;
+                prompt.style.display = 'block';
+            } else {
+                crosshair.classList.remove('active');
+                prompt.style.display = 'none';
+            }
+        }
+
+        function openQuiz(item = null) {
+            if (currentState !== GAME_STATE.PLAYING) return;
+            if (item && item.found) return;
+
+            pendingPickupItem = item;
+            currentState = GAME_STATE.QUIZ;
+            isQuizLocked = false;
+
+            // Xóa trạng thái giữ phím và thoát pointer lock để chọn đáp án dễ dàng
+            Object.keys(keys).forEach(k => keys[k] = false);
+            if (document.pointerLockElement) {
+                document.exitPointerLock();
+            }
+
+            // Lấy 1 câu hỏi ngẫu nhiên chưa bị trùng lặp
+            currentQuestionIndex = drawRandomQuestionIndex();
+            const qData = QUIZ_QUESTIONS[currentQuestionIndex];
+            const displayOrder = Math.min(answeredQuestionCount + 1, QUIZ_QUESTIONS.length);
+
+            document.getElementById('quiz-progress-badge').textContent = `CÂU HỎI NGẪU NHIÊN ${displayOrder}/${QUIZ_QUESTIONS.length}`;
+            document.getElementById('quiz-item-name').textContent = item
+                ? `🎒 ${item.name}`
+                : '📚 Kiểm tra bài cũ';
+            document.getElementById('quiz-student-name').textContent = currentSelectedStudentName
+                ? `🎯 Người trả lời: ${currentSelectedStudentName}`
+                : '🎯 Người trả lời: Nhấn Alt để chọn ngẫu nhiên';
+            document.getElementById('quiz-question').textContent = qData.question;
+
+            const feedbackEl = document.getElementById('quiz-feedback');
+            feedbackEl.textContent = item
+                ? 'Chọn đáp án đúng (hoặc nhấn phím A, B, C, D) để thu thập món đồ!'
+                : 'Chọn đáp án đúng (hoặc nhấn phím A, B, C, D) để hoàn thành câu hỏi!';
+            feedbackEl.className = 'quiz-feedback';
+
+            const optionsEl = document.getElementById('quiz-options');
+            optionsEl.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            qData.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-option-btn';
+                btn.dataset.index = idx;
+                btn.innerHTML = `<span class="quiz-option-letter">${letters[idx]}</span><span>${optText}</span>`;
+                btn.addEventListener('click', () => handleQuizAnswer(idx, btn));
+                optionsEl.appendChild(btn);
+            });
+
+            document.getElementById('interact-prompt').style.display = 'none';
+            document.getElementById('student-name-tag').style.display = 'none';
+            document.getElementById('quiz-modal').style.display = 'flex';
+        }
+
+        function handleQuizAnswer(selectedIndex, btnEl) {
+            if (isQuizLocked || currentState !== GAME_STATE.QUIZ || currentQuestionIndex === null) return;
+
+            const qData = QUIZ_QUESTIONS[currentQuestionIndex];
+            const feedbackEl = document.getElementById('quiz-feedback');
+
+            if (selectedIndex === qData.correctIndex) {
+                isQuizLocked = true;
+                btnEl.classList.add('correct');
+                feedbackEl.textContent = pendingPickupItem
+                    ? '🎉 Chính xác! Bạn đã thu thập được món đồ này!'
+                    : `🎉 Chính xác! Chúc mừng ${currentSelectedStudentName || 'bạn'} đã trả lời đúng!`;
+                feedbackEl.className = 'quiz-feedback success';
+                sound.playPickup();
+
+                // Đánh dấu câu hỏi đã dùng để không bao giờ bị trùng lặp lại
+                consumeQuestionIndex(currentQuestionIndex);
+                answeredQuestionCount++;
+                currentQuestionIndex = null;
+
+                // Vô hiệu hóa các nút trong lúc chuyển cảnh
+                document.querySelectorAll('.quiz-option-btn').forEach(b => b.disabled = true);
+
+                const collectedItem = pendingPickupItem;
+                setTimeout(() => {
+                    document.getElementById('quiz-modal').style.display = 'none';
+                    if (collectedItem) {
+                        completeItemPickup(collectedItem);
+                    } else {
+                        currentState = GAME_STATE.PLAYING;
+                        pendingPickupItem = null;
+                        showToast(`✅ ${currentSelectedStudentName || 'Bạn'} trả lời xuất sắc! Nhấn Alt để chọn bạn tiếp theo nhé.`, 3200);
+                        window.focus();
+                    }
+                }, 750);
+            } else {
+                btnEl.classList.remove('wrong');
+                void btnEl.offsetWidth; // Reset animation rung
+                btnEl.classList.add('wrong');
+                feedbackEl.textContent = '❌ Chưa chính xác rồi, bạn hãy đọc kỹ và chọn lại nhé!';
+                feedbackEl.className = 'quiz-feedback error';
+                sound.playWrong();
+            }
+        }
+
+        function completeItemPickup(item) {
+            if (!item || item.found) return;
+
+            item.found = true;
+            item.mesh.visible = false;
+            foundCount++;
+            pendingPickupItem = null;
+            hoveredItem = null;
+
+            renderChecklist();
+
+            if (foundCount >= ITEM_DEFINITIONS.length) {
+                currentState = GAME_STATE.VICTORY;
+                sound.playVictory();
+                document.getElementById('hud').style.display = 'none';
+                document.getElementById('victory-time-text').textContent = formatTime(elapsedTime);
+                document.getElementById('victory-modal').style.display = 'flex';
+            } else {
+                currentState = GAME_STATE.PLAYING;
+                showToast(`✅ Đã nhặt ${item.name}! Còn ${ITEM_DEFINITIONS.length - foundCount} món nữa.`, 2800);
+                window.focus();
+            }
+        }
+
+        function showHint() {
+            if (currentState !== GAME_STATE.PLAYING) return;
+            const remaining = stolenItems.filter(i => !i.found);
+            if (remaining.length === 0) return;
+
+            // Chọn món đồ gần nhất chưa nhặt
+            let target = remaining[0];
+            let bestDist = Infinity;
+            remaining.forEach(item => {
+                const d = player.pos.distanceTo(item.mesh.position);
+                if (d < bestDist) {
+                    bestDist = d;
+                    target = item;
+                }
+            });
+
+            showToast(`💡 Gợi ý (${target.name}): ${target.hint}`, 4500);
+
+            // Tạo tia sáng tạm thời chỉ hướng đến món đồ
+            if (hintBeam) {
+                scene.remove(hintBeam);
+                hintBeam.geometry.dispose();
+                hintBeam.material.dispose();
+            }
+            const points = [
+                new THREE.Vector3(player.pos.x, 0.9, player.pos.z),
+                new THREE.Vector3(target.mesh.position.x, target.mesh.position.y + 0.3, target.mesh.position.z)
+            ];
+            const geo = new THREE.BufferGeometry().setFromPoints(points);
+            const mat = new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 });
+            hintBeam = new THREE.Line(geo, mat);
+            scene.add(hintBeam);
+            hintBeamTimer = 4.5;
+        }
+
+        function updateDog(dt, elapsed) {
+            if (!dogGroup || currentState === GAME_STATE.CUTSCENE) return;
+
+            // Chú chó chạy vòng nhỏ vui vẻ ngoài sân trường và vẫy đuôi
+            const angle = elapsed * 0.8;
+            const cx = 16.5;
+            const cz = 1.2;
+            const radius = 1.8;
+            const nx = cx + Math.cos(angle) * radius;
+            const nz = cz + Math.sin(angle) * radius;
+            dogGroup.rotation.y = Math.atan2(nx - dogGroup.position.x, nz - dogGroup.position.z);
+            dogGroup.position.set(nx, 0, nz);
+
+            const legSwing = Math.sin(elapsed * 10) * 0.4;
+            dogParts.legFL.rotation.x = legSwing;
+            dogParts.legBR.rotation.x = legSwing;
+            dogParts.legFR.rotation.x = -legSwing;
+            dogParts.legBL.rotation.x = -legSwing;
+            dogParts.tail.rotation.y = Math.sin(elapsed * 16) * 0.6;
+
+            // Hiển thị bong bóng thoại khi người chơi nhìn thấy chó ở khoảng cách gần
+            const bubble = document.getElementById('dog-bubble');
+            const dist = player.pos.distanceTo(dogGroup.position);
+            if (currentState === GAME_STATE.PLAYING && dist < 12) {
+                const headPos = new THREE.Vector3(dogGroup.position.x, 1.25, dogGroup.position.z);
+                headPos.project(camera);
+                if (headPos.z < 1) {
+                    const sx = (headPos.x * 0.5 + 0.5) * window.innerWidth;
+                    const sy = (-headPos.y * 0.5 + 0.5) * window.innerHeight;
+                    bubble.style.left = `${sx}px`;
+                    bubble.style.top = `${sy}px`;
+                    bubble.style.display = 'block';
+                } else {
+                    bubble.style.display = 'none';
+                }
+            } else {
+                bubble.style.display = 'none';
+            }
+        }
+
+        function showToast(msg, duration = 3000) {
+            const el = document.getElementById('toast-msg');
+            el.textContent = msg;
+            el.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('show');
+            }, duration);
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = Math.floor(sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        // =========================================================================
+        // 10. MAIN LOOP & EVENT LISTENERS
+        // =========================================================================
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.08);
+            const elapsed = clock.getElapsedTime();
+
+            // Quạt trần quay liên tục
+            ceilingFans.forEach(fan => fan.rotation.y += dt * 4.5);
+
+            // Hoạt ảnh nhẹ cho bạn học sinh đang ngồi ở bàn chính giữa
+            if (activeCenterStudent) {
+                activeCenterStudent.headGroup.rotation.y = Math.sin(elapsed * 1.1) * 0.22;
+                activeCenterStudent.headGroup.rotation.x = Math.sin(elapsed * 0.7) * 0.06;
+                activeCenterStudent.ring.rotation.z = elapsed * 1.2;
+            }
+
+            // Món đồ xoay và nổi nhẹ
+            stolenItems.forEach((item, idx) => {
+                if (!item.found) {
+                    item.mesh.rotation.y = elapsed * 1.4 + idx;
+                    item.mesh.position.y = item.baseY + Math.sin(elapsed * 2.5 + idx) * 0.06;
+                }
+            });
+
+            // Cập nhật tia sáng gợi ý
+            if (hintBeam && hintBeamTimer > 0) {
+                hintBeamTimer -= dt;
+                if (hintBeamTimer <= 0) {
+                    scene.remove(hintBeam);
+                    hintBeam.geometry.dispose();
+                    hintBeam.material.dispose();
+                    hintBeam = null;
+                }
+            }
+
+            if (currentState === GAME_STATE.MENU) {
+                // Camera quay nhẹ ngắm toàn cảnh lớp 11D4
+                camera.position.set(Math.sin(elapsed * 0.22) * 3.2, 2.5, 3.6);
+                camera.lookAt(0, 1.4, -3.5);
+            } else if (currentState === GAME_STATE.CUTSCENE) {
+                updateCutscene(dt, elapsed);
+            } else if (currentState === GAME_STATE.PLAYING) {
+                elapsedTime += dt;
+                document.getElementById('timer-text').textContent = formatTime(elapsedTime);
+                updatePlayer(dt);
+                updateInteraction();
+                updateDog(dt, elapsed);
+            } else if (currentState === GAME_STATE.VICTORY) {
+                updateDog(dt, elapsed);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function mapKeyCode(e) {
+            if (e.code) return e.code;
+            const k = (e.key || '').toLowerCase();
+            if (k === 'w' || k === 'ư') return 'KeyW';
+            if (k === 's') return 'KeyS';
+            if (k === 'a' || k === 'â') return 'KeyA';
+            if (k === 'd' || k === 'đ') return 'KeyD';
+            return e.code;
+        }
+
+        function setupEvents() {
+            // Bàn phím
+            window.addEventListener('keydown', (e) => {
+                // Phím Alt: Chọn ngẫu nhiên 1 bạn lên bàn chính giữa
+                if (e.key === 'Alt' || e.code === 'AltLeft' || e.code === 'AltRight') {
+                    if (currentState === GAME_STATE.PLAYING || currentState === GAME_STATE.QUIZ) {
+                        e.preventDefault();
+                        if (!e.repeat) {
+                            pickRandomStudent();
+                        }
+                    }
+                    return;
+                }
+
+                const code = mapKeyCode(e);
+
+                // Phím tắt A/B/C/D hoặc 1/2/3/4 khi đang mở bảng câu hỏi
+                if (currentState === GAME_STATE.QUIZ && !isQuizLocked) {
+                    const keyMap = { KeyA: 0, Digit1: 0, KeyB: 1, Digit2: 1, KeyC: 2, Digit3: 2, KeyD: 3, Digit4: 3 };
+                    if (code in keyMap) {
+                        const idx = keyMap[code];
+                        const btn = document.querySelector(`.quiz-option-btn[data-index="${idx}"]`);
+                        if (btn) handleQuizAnswer(idx, btn);
+                        return;
+                    }
+                }
+
+                keys[code] = true;
+
+                if (currentState === GAME_STATE.PLAYING) {
+                    if (code === 'KeyE') {
+                        if (hoveredItem) {
+                            openQuiz(hoveredItem);
+                        } else if (hoveredStudent) {
+                            openQuiz(null);
+                        }
+                    } else if (code === 'KeyH') {
+                        showHint();
+                    } else if (code === 'KeyR') {
+                        resetView();
+                    }
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                keys[mapKeyCode(e)] = false;
+            });
+
+            window.addEventListener('blur', () => {
+                Object.keys(keys).forEach(k => keys[k] = false);
+            });
+
+            // Pointer Lock & Kéo chuột xoay góc nhìn
+            const canvas = renderer.domElement;
+
+            canvas.addEventListener('click', () => {
+                if (currentState !== GAME_STATE.PLAYING) return;
+                window.focus();
+
+                if (hoveredItem) {
+                    openQuiz(hoveredItem);
+                    return;
+                }
+
+                if (hoveredStudent) {
+                    openQuiz(null);
+                    return;
+                }
+
+                if (!isPointerLocked && canvas.requestPointerLock) {
+                    try {
+                        canvas.requestPointerLock();
+                    } catch (err) {
+                        // Bỏ qua nếu iFrame chặn Pointer Lock, dùng kéo chuột thay thế
+                    }
+                }
+            });
+
+            document.addEventListener('pointerlockchange', () => {
+                isPointerLocked = (document.pointerLockElement === canvas);
+            });
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (currentState !== GAME_STATE.PLAYING || isPointerLocked) return;
+                isDraggingMouse = true;
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDraggingMouse = false;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (currentState !== GAME_STATE.PLAYING) return;
+                const sensitivity = 0.0024;
+                let dx = 0;
+                let dy = 0;
+
+                if (isPointerLocked) {
+                    // Kẹp giá trị movementX/Y để chống lỗi nhảy góc nhìn đột ngột
+                    dx = Math.max(-80, Math.min(80, e.movementX || 0));
+                    dy = Math.max(-80, Math.min(80, e.movementY || 0));
+                } else if (isDraggingMouse) {
+                    dx = Math.max(-80, Math.min(80, e.clientX - lastMouseX));
+                    dy = Math.max(-80, Math.min(80, e.clientY - lastMouseY));
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
+                } else {
+                    return;
+                }
+
+                player.yaw -= dx * sensitivity;
+                player.pitch = Math.max(-Math.PI / 2 + 0.15, Math.min(Math.PI / 2 - 0.15, player.pitch - dy * sensitivity));
+            });
+
+            // Hỗ trợ xoay góc nhìn bằng cảm ứng trên màn hình cảm ứng
+            let touchStartX = 0;
+            let touchStartY = 0;
+            canvas.addEventListener('touchstart', (e) => {
+                if (currentState !== GAME_STATE.PLAYING || e.touches.length !== 1) return;
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (currentState !== GAME_STATE.PLAYING || e.touches.length !== 1) return;
+                const dx = e.touches[0].clientX - touchStartX;
+                const dy = e.touches[0].clientY - touchStartY;
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                player.yaw -= dx * 0.0045;
+                player.pitch = Math.max(-Math.PI / 2 + 0.15, Math.min(Math.PI / 2 - 0.15, player.pitch - dy * 0.0045));
+            }, { passive: true });
+
+            // Cụm nút di chuyển trực tiếp trên màn hình
+            document.querySelectorAll('.pad-btn').forEach(btn => {
+                const keyName = btn.dataset.key;
+                const press = (ev) => {
+                    ev.preventDefault();
+                    keys[keyName] = true;
+                    btn.classList.add('pressed');
+                };
+                const release = (ev) => {
+                    ev.preventDefault();
+                    keys[keyName] = false;
+                    btn.classList.remove('pressed');
+                };
+                btn.addEventListener('mousedown', press);
+                btn.addEventListener('mouseup', release);
+                btn.addEventListener('mouseleave', release);
+                btn.addEventListener('touchstart', press, { passive: false });
+                btn.addEventListener('touchend', release, { passive: false });
+            });
+
+            // Các nút giao diện
+            document.getElementById('start-btn').addEventListener('click', () => {
+                sound.init();
+                startCutscene();
+            });
+
+            document.getElementById('replay-btn').addEventListener('click', () => {
+                sound.init();
+                startCutscene();
+            });
+
+            document.getElementById('skip-cutscene-btn').addEventListener('click', () => {
+                finishCutscene();
+            });
+
+            document.getElementById('hint-btn').addEventListener('click', () => {
+                showHint();
+            });
+
+            document.getElementById('random-student-btn').addEventListener('click', () => {
+                pickRandomStudent();
+            });
+
+            document.getElementById('quiz-reroll-btn').addEventListener('click', () => {
+                pickRandomStudent();
+            });
+
+            document.getElementById('reset-view-btn').addEventListener('click', () => {
+                resetView();
+            });
+
+            document.getElementById('sound-btn').addEventListener('click', (e) => {
+                sound.enabled = !sound.enabled;
+                e.currentTarget.textContent = sound.enabled ? '🔊' : '🔇';
+            });
+
+            // Tự động điều chỉnh kích thước khi thay đổi khung cửa sổ
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // Khởi chạy game khi trang tải xong
+        window.onload = function () {
+            try {
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x7fb5e8);
+                scene.fog = new THREE.Fog(0x7fb5e8, 22, 52);
+
+                camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100);
+                camera.rotation.order = 'YXZ';
+
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 0.92;
+
+                document.getElementById('game-container').appendChild(renderer.domElement);
+                clock = new THREE.Clock();
+
+                buildEnvironment();
+                resetQuestionPool();
+                buildDog();
+                setupEvents();
+                animate();
+            } catch (err) {
+                console.error('Lỗi khởi tạo trò chơi 3D:', err);
+            }
+        };
+    </script>
+</body>
+</html>
